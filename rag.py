@@ -1,8 +1,22 @@
 from pathlib import Path
 from typing import List
-from dotenv import load_dotenv
 import os
+from importlib import import_module
 import certifi
+
+try:
+    load_dotenv = import_module("dotenv").load_dotenv
+except ModuleNotFoundError:
+    def load_dotenv() -> None:
+        env_file = Path(".env")
+        if not env_file.is_file():
+            return
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 load_dotenv()
 
