@@ -1,60 +1,18 @@
-name: CI/CD Pipeline
+name: My First GitHub Action
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
-  deploy:
+  test:
     runs-on: self-hosted
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
+      - name: Welcome message
+        run: echo "Hello! GitHub Actions is running on AWS EC2"
 
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build and push Docker image
-        env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPO: ${{ secrets.ECR_REPO }}
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          docker build -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest .
-          docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
-          docker push $ECR_REGISTRY/$ECR_REPO:latest
-
-      - name: Run container on EC2
-        env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPO: ${{ secrets.ECR_REPO }}
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-          GOOGLE_MODEL: ${{ secrets.GOOGLE_MODEL }}
-          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          LANGSMITH_TRACING: ${{ secrets.LANGSMITH_TRACING }}
-          LANGSMITH_ENDPOINT: ${{ secrets.LANGSMITH_ENDPOINT }}
-          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
-          LANGSMITH_PROJECT: ${{ secrets.LANGSMITH_PROJECT }}
-        run: |
-          docker pull $ECR_REGISTRY/$ECR_REPO:latest
-          docker rm -f subhojit-gpt || true
-          docker run -d --name subhojit-gpt --restart unless-stopped \
-            -p 8000:8000 \
-            -e GOOGLE_API_KEY="$GOOGLE_API_KEY" \
-            -e GOOGLE_MODEL="$GOOGLE_MODEL" \
-            -e TAVILY_API_KEY="$TAVILY_API_KEY" \
-            -e LANGSMITH_TRACING="$LANGSMITH_TRACING" \
-            -e LANGSMITH_ENDPOINT="$LANGSMITH_ENDPOINT" \
-            -e LANGSMITH_API_KEY="$LANGSMITH_API_KEY" \
-            -e LANGSMITH_PROJECT="$LANGSMITH_PROJECT" \
-            $ECR_REGISTRY/$ECR_REPO:latest
+      - name: Check Ubuntu
+        run: uname -a
